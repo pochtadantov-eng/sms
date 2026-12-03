@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { FakeHomeScreen } from './components/FakeHomeScreen'
 import { IosNotification } from './components/IosNotification'
 import { useSmsSettings } from './hooks/useSmsSettings'
+import { sendPhoneNotification } from './notify'
 import { buildMessage } from './types'
 import './App.css'
 
@@ -11,8 +13,10 @@ export default function App() {
   const [desktopOpen, setDesktopOpen] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
   const [status, setStatus] = useState('')
+  const [sending, setSending] = useState(false)
   const timerRef = useRef<number | null>(null)
   const tickRef = useRef<number | null>(null)
+  const isNative = Capacitor.isNativePlatform()
 
   useEffect(() => {
     return () => {
@@ -31,29 +35,23 @@ export default function App() {
   function showBanner() {
     if (settings.desktopMode) setDesktopOpen(true)
     setBannerVisible(true)
-    setStatus('Уведомление показано')
+    setStatus('Превью‑баннер показан')
     window.setTimeout(() => setBannerVisible(false), 5500)
   }
 
-  function fireNow() {
-    clearTimers()
-    setCountdown(null)
-    showBanner()
-  }
-
-  function schedule() {
+  function previewBanner() {
     clearTimers()
     setBannerVisible(false)
 
     const delay = Math.max(0, Number(settings.delaySeconds) || 0)
     if (delay <= 0) {
-      fireNow()
+      showBanner()
       return
     }
 
     if (settings.desktopMode) setDesktopOpen(true)
     setCountdown(delay)
-    setStatus(`Подождите ${delay} сек…`)
+    setStatus(`Превью через ${delay} сек…`)
 
     tickRef.current = window.setInterval(() => {
       setCountdown((prev) => {
@@ -69,37 +67,34 @@ export default function App() {
     }, delay * 1000)
   }
 
-  async function requestBrowserNotify() {
-    if (!('Notification' in window)) {
-      setStatus('Браузерные уведомления недоступны')
-      return
+  async function sendToPhone() {
+    setSending(true)
+    setStatus('Запрашиваю разрешение…')
+    try {
+      const result = await sendPhoneNotification(settings)
+      setStatus(result.message)
+      if (result.ok && settings.delaySeconds > 1) {
+        setCountdown(settings.delaySeconds)
+        clearTimers()
+        tickRef.current = window.setInterval(() => {
+          setCountdown((prev) => {
+            if (prev === null || prev <= 1) {
+              if (tickRef.current) window.clearInterval(tickRef.current)
+              return null
+            }
+            return prev - 1
+          })
+        }, 1000)
+      }
+    } catch (error) {
+      setStatus(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось отправить уведомление',
+      )
+    } finally {
+      setSending(false)
     }
-
-    const permission =
-      Notification.permission === 'granted'
-        ? 'granted'
-        : await Notification.requestPermission()
-
-    if (permission !== 'granted') {
-      setStatus('Разрешение на уведомления не выдано')
-      return
-    }
-
-    const delay = Math.max(0, Number(settings.delaySeconds) || 0)
-    setStatus(
-      delay > 0
-        ? `Системное уведомление через ${delay} сек`
-        : 'Системное уведомление отправлено',
-    )
-
-    window.setTimeout(() => {
-      // Browser notifications cannot look like Messages from 900 —
-      // still useful as a backup prank channel.
-      new Notification(settings.sender, {
-        body: buildMessage(settings),
-        tag: 'sms-prank-900',
-      })
-    }, delay * 1000)
   }
 
   return (
@@ -111,8 +106,8 @@ export default function App() {
         <p className="hero__brand">SMS 900</p>
         <h1 className="hero__title">Прикол‑уведомление как от банка</h1>
         <p className="hero__lead">
-          Настрой текст и нажми кнопку — сверху выедет баннер, как настоящее SMS
-          от 900.
+          Настрой текст и нажми кнопку — на телефон придёт настоящее системное
+          уведомление.
         </p>
       </header>
 
@@ -153,7 +148,7 @@ export default function App() {
           <h2>Настройки</h2>
 
           <label className="field">
-            <span>Отправитель</span>
+            <span>Отправитель (заголовок уведомления)</span>
             <input
               value={settings.sender}
               onChange={(e) => update('sender', e.target.value)}
@@ -237,31 +232,34 @@ export default function App() {
               checked={settings.desktopMode}
               onChange={(e) => update('desktopMode', e.target.checked)}
             />
-            <span>Показать на фоне «рабочего стола»</span>
+            <span>Превью на фоне «рабочего стола»</span>
           </label>
         </section>
 
         <section className="actions">
-          <button type="button" className="btn btn--primary" onClick={schedule}>
-            {countdown !== null && countdown > 0
-              ? `Через ${countdown}…`
-              : 'Показать уведомление'}
-          </button>
           <button
             type="button"
-            className="btn btn--ghost"
-            onClick={requestBrowserNotify}
+            className="btn btn--primary"
+            onClick={sendToPhone}
+            disabled={sending}
           >
-            Системное уведомление браузера
+            {sending
+              ? 'Отправляю…'
+              : countdown !== null && countdown > 0
+                ? `На телефон через ${countdown}…`
+                : 'Отправить на телефон'}
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={previewBanner}>
+            Только превью‑баннер в приложении
           </button>
           <button type="button" className="btn btn--text" onClick={reset}>
             Сбросить к примеру с фото
           </button>
           {status ? <p className="status">{status}</p> : null}
           <p className="hint">
-            Это шутка для друзей: баннер рисуется внутри приложения и не связан с
-            банком. Для системного уведомления на iPhone добавь сайт на домашний
-            экран.
+            {isNative
+              ? 'После нажатия разреши уведомления и сверни приложение — придёт системный баннер. Имя приложения в шторке будет «900», не Messages.'
+              : 'В браузере это системное уведомление сайта. На iPhone лучше поставить IPA или добавить сайт на домашний экран.'}
           </p>
         </section>
       </main>

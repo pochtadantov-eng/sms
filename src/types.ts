@@ -20,6 +20,6 @@ export const DEFAULT_SETTINGS: SmsSettings = {
   amount: '100р',
   source: 'со вклада',
   balance: '184.55р',
-  delaySeconds: 0,
-  desktopMode: true,
+  delaySeconds: 3,
+  desktopMode: false,
 }
