@@ -59,7 +59,6 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Apple signing secrets missing. Building simulator .app instead of installable IPA."
           fi
 
       - name: Import signing certificate
@@ -99,7 +98,7 @@ jobs:
             CODE_SIGN_IDENTITY="iPhone Distribution"
           test -d "$RUNNER_TEMP/App.xcarchive"
 
-      - name: Export IPA
+      - name: Export signed IPA
         if: steps.signing.outputs.available == 'true'
         env:
           EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
@@ -118,28 +117,42 @@ jobs:
           mkdir -p artifacts
           cp "$RUNNER_TEMP/ipa"/*.ipa artifacts/SMS900.ipa
 
-      - name: Build simulator app (no signing secrets)
+      - name: Build unsigned device app and pack IPA
         if: steps.signing.outputs.available != 'true'
         working-directory: ios/App
         run: |
+          set -euo pipefail
           xcodebuild build \
             -project App.xcodeproj \
             -scheme App \
             -configuration Release \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
           app_path=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.app' -type d | head -1)
           test -n "$app_path"
-          mkdir -p ../../artifacts
-          ditto -c -k --sequesterRsrc --keepParent "$app_path" ../../artifacts/SMS900-simulator.app.zip
+          echo "Using app: $app_path"
 
-      - name: Upload IPA / app artifact
+          mkdir -p "$RUNNER_TEMP/Payload"
+          rm -rf "$RUNNER_TEMP/Payload"/*
+          cp -R "$app_path" "$RUNNER_TEMP/Payload/"
+
+          mkdir -p ../../artifacts
+          (
+            cd "$RUNNER_TEMP"
+            zip -qr SMS900.ipa Payload
+          )
+          cp "$RUNNER_TEMP/SMS900.ipa" ../../artifacts/SMS900.ipa
+          ls -lh ../../artifacts/SMS900.ipa
+
+      - name: Upload SMS900.ipa
         uses: actions/upload-artifact@v4
         with:
-          name: sms-900-ios
-          path: artifacts/*
+          name: SMS900.ipa
+          path: artifacts/SMS900.ipa
           if-no-files-found: error

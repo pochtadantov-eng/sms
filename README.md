@@ -15,11 +15,12 @@ npm run dev
 
 Workflow: **Build iOS IPA** (macOS runner + Xcode).
 
-### Без Apple‑секретов
+### Обычный SMS900.ipa без secrets
 
-Actions соберёт только **simulator `.app` zip** (на обычный iPhone не ставится).
+Actions всё равно соберёт артефакт **`SMS900.ipa`**.  
+На iPhone он сам не установится, пока не подпишешь (Sideloadly / Apple Developer).
 
-### Настоящий .ipa (нужен Apple Developer)
+### Подписанный .ipa (Apple Developer)
 
 В **Settings → Secrets and variables → Actions** добавь:
 
