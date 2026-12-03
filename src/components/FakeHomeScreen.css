@@ -1,0 +1,127 @@
+.fake-home {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  padding:
+    max(10px, env(safe-area-inset-top)) 18px
+    max(18px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 20%, rgba(160, 90, 220, 0.55), transparent 50%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(70, 140, 255, 0.45), transparent 45%),
+    radial-gradient(ellipse 60% 50% at 50% 80%, rgba(40, 60, 120, 0.5), transparent 50%),
+    linear-gradient(160deg, #2b2540, #1a2030 45%, #121820);
+  animation: fake-home-in 0.35s ease both;
+}
+
+.fake-home__status {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  color: #fff;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 4px 6px 18px;
+}
+
+.fake-home__status > :last-child {
+  justify-self: end;
+}
+
+.fake-home__island {
+  width: 118px;
+  height: 34px;
+  border-radius: 20px;
+  background: #000;
+}
+
+.fake-home__right {
+  opacity: 0.92;
+  font-size: 13px;
+}
+
+.fake-home__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 10px;
+  margin-top: 18px;
+  flex: 1;
+  align-content: start;
+}
+
+.fake-home__app {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 11px;
+  text-align: center;
+}
+
+.fake-home__icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08)),
+    hsl(calc(200 + 40 * var(--i, 1)), 55%, 52%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.fake-home__app:nth-child(1) .fake-home__icon {
+  background: linear-gradient(160deg, #5ac8fa, #007aff);
+}
+.fake-home__app:nth-child(2) .fake-home__icon {
+  background: linear-gradient(160deg, #64d2ff, #0a84ff);
+}
+.fake-home__app:nth-child(3) .fake-home__icon {
+  background: linear-gradient(160deg, #ffd60a, #ff9f0a);
+}
+.fake-home__app:nth-child(4) .fake-home__icon {
+  background: linear-gradient(160deg, #aeaeb2, #636366);
+}
+.fake-home__app:nth-child(5) .fake-home__icon {
+  background: linear-gradient(160deg, #64d2ff, #5e5ce6);
+}
+.fake-home__app:nth-child(6) .fake-home__icon {
+  background: linear-gradient(160deg, #1c1c1e, #000);
+}
+.fake-home__app:nth-child(7) .fake-home__icon {
+  background: linear-gradient(160deg, #ffd60a, #ff9f0a);
+}
+.fake-home__app:nth-child(8) .fake-home__icon {
+  background: linear-gradient(160deg, #8e8e93, #636366);
+}
+
+.fake-home__exit {
+  align-self: center;
+  margin-top: auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes fake-home-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fake-home {
+    animation: none;
+  }
+}
