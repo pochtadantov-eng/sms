@@ -1,28 +1,56 @@
 # SMS 900 — прикол
 
-Веб‑приложение‑шутка: настраиваешь текст «SMS от 900» и по кнопке показываешь баннер, похожий на настоящее iOS‑уведомление из Сообщений.
+Веб‑приложение‑шутка (+ Capacitor iOS): настраиваешь текст «SMS от 900» и по кнопке показываешь баннер, похожий на iOS‑уведомление из Сообщений.
 
-## Запуск
+## Запуск (веб)
 
 ```bash
 npm install
 npm run dev
 ```
 
-## GitHub Actions
+Сайт на Pages: `https://pochtadantov-eng.github.io/sms/`
 
-- **CI** — lint и сборка на каждый push/PR в `main`
-- **Deploy GitHub Pages** — публикация статики на Pages после push в `main` (или вручную через Actions → Deploy GitHub Pages → Run workflow)
+## Сборка .ipa через GitHub Actions
 
-После первого успешного деплоя сайт будет на:
-`https://pochtadantov-eng.github.io/sms/`
+Workflow: **Build iOS IPA** (macOS runner + Xcode).
 
-В настройках репозитория: **Settings → Pages → Source: GitHub Actions**.
+### Без Apple‑секретов
 
-## Что внутри
+Actions соберёт только **simulator `.app` zip** (на обычный iPhone не ставится).
 
-- Настройки: отправитель, счёт, время, сумма, баланс, откуда зачисление, задержка
-- Кнопка «Показать уведомление» — анимированный баннер поверх приложения
-- Опционально: системное уведомление браузера (на iPhone удобнее через «На экран Домой»)
+### Настоящий .ipa (нужен Apple Developer)
+
+В **Settings → Secrets and variables → Actions** добавь:
+
+| Secret | Что это |
+|---|---|
+| `BUILD_CERTIFICATE_BASE64` | `.p12` сертификат в base64 |
+| `P12_PASSWORD` | пароль от `.p12` |
+| `BUILD_PROVISION_PROFILE_BASE64` | `.mobileprovision` в base64 |
+| `KEYCHAIN_PASSWORD` | любой пароль для временного keychain |
+| `APPLE_TEAM_ID` | Team ID (10 символов) |
+| `IOS_EXPORT_METHOD` | опционально: `ad-hoc`, `development` или `app-store` |
+
+Как закодировать файлы:
+
+```bash
+base64 -i Certificates.p12 | pbcopy
+base64 -i profile.mobileprovision | pbcopy
+```
+
+Потом: **Actions → Build iOS IPA → Run workflow**.  
+Артефакт скачается во вкладке run → **sms-900-ios** (`SMS900.ipa`).
+
+Локально на Mac:
+
+```bash
+npm run build:ios
+npx cap open ios
+```
+
+## Важно
+
+Даже в `.ipa` система **не позволит** уведомлению выглядеть как Messages от «900» — будет имя/иконка этого приложения. Баннер «как на фото» рисуется внутри приложения.
 
 Это только визуальный прикол и не связано с банком.
