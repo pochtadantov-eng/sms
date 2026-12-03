@@ -1,0 +1,132 @@
+.ios-notif-layer {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-120%);
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+}
+
+.ios-notif-layer.is-visible {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ios-notif {
+  width: min(100%, 420px);
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 10px;
+  align-items: start;
+  margin: 0;
+  padding: 11px 12px 12px;
+  border: 0;
+  border-radius: 22px;
+  text-align: left;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(38, 38, 40, 0.92);
+  backdrop-filter: blur(40px) saturate(190%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.35),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  animation: ios-notif-settle 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-notif__avatar-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  margin-top: 1px;
+}
+
+.ios-notif__avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.ios-notif__person {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ios-notif__messages-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #34c759;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px rgba(42, 42, 44, 0.9);
+}
+
+.ios-notif__content {
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.ios-notif__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.ios-notif__sender {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.ios-notif__when {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(235, 235, 245, 0.55);
+}
+
+.ios-notif__body {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  white-space: pre-line;
+  color: rgba(255, 255, 255, 0.96);
+}
+
+@keyframes ios-notif-settle {
+  0% {
+    filter: brightness(1.08);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-notif-layer,
+  .ios-notif {
+    transition: none;
+    animation: none;
+  }
+}

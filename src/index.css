@@ -1,0 +1,40 @@
+:root {
+  --ink: #f2f5f8;
+  --muted: #9aa7b5;
+  --faint: #6d7a88;
+  --bg0: #071018;
+  --bg1: #0d1824;
+  color-scheme: dark;
+  font-family: 'Manrope', 'Avenir Next', 'Segoe UI', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    linear-gradient(180deg, rgba(7, 16, 24, 0.2), rgba(7, 16, 24, 0.85)),
+    radial-gradient(ellipse 100% 70% at 50% -10%, #163046, transparent 55%),
+    linear-gradient(165deg, var(--bg1), var(--bg0));
+  background-attachment: fixed;
+}
+
+button,
+input {
+  font: inherit;
+}
