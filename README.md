@@ -9,6 +9,16 @@ npm install
 npm run dev
 ```
 
+## GitHub Actions
+
+- **CI** — lint и сборка на каждый push/PR в `main`
+- **Deploy GitHub Pages** — публикация статики на Pages после push в `main` (или вручную через Actions → Deploy GitHub Pages → Run workflow)
+
+После первого успешного деплоя сайт будет на:
+`https://pochtadantov-eng.github.io/sms/`
+
+В настройках репозитория: **Settings → Pages → Source: GitHub Actions**.
+
 ## Что внутри
 
 - Настройки: отправитель, счёт, время, сумма, баланс, откуда зачисление, задержка
