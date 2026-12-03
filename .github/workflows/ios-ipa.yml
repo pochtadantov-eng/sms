@@ -1,0 +1,150 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/ios-ipa.yml'
+
+jobs:
+  ipa:
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install JS deps
+        run: npm ci
+
+      - name: Build web + Capacitor sync
+        run: |
+          npm run build
+          npx cap sync ios
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Resolve Swift packages
+        working-directory: ios/App
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project App.xcodeproj \
+            -scheme App
+
+      - name: Check signing secrets
+        id: signing
+        run: |
+          if [ -n "${{ secrets.BUILD_CERTIFICATE_BASE64 }}" ] && \
+             [ -n "${{ secrets.P12_PASSWORD }}" ] && \
+             [ -n "${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}" ] && \
+             [ -n "${{ secrets.KEYCHAIN_PASSWORD }}" ] && \
+             [ -n "${{ secrets.APPLE_TEAM_ID }}" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Apple signing secrets missing. Building simulator .app instead of installable IPA."
+          fi
+
+      - name: Import signing certificate
+        if: steps.signing.outputs.available == 'true'
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          p12-password: ${{ secrets.P12_PASSWORD }}
+          keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }}
+
+      - name: Install provisioning profile
+        if: steps.signing.outputs.available == 'true'
+        run: |
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          uuid=$(/usr/libexec/PlistBuddy -c 'Print UUID' /dev/stdin <<< "$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision")")
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+          echo "PROVISION_UUID=$uuid" >> "$GITHUB_ENV"
+
+      - name: Archive (signed)
+        if: steps.signing.outputs.available == 'true'
+        working-directory: ios/App
+        run: |
+          xcodebuild archive \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE="$PROVISION_UUID" \
+            CODE_SIGN_IDENTITY="iPhone Distribution"
+          test -d "$RUNNER_TEMP/App.xcarchive"
+
+      - name: Export IPA
+        if: steps.signing.outputs.available == 'true'
+        env:
+          EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
+        run: |
+          method="${EXPORT_METHOD:-ad-hoc}"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>${method}</string>
+  <key>teamID</key>
+  <string>${{ secrets.APPLE_TEAM_ID }}</string>
+  <key>compileBitcode</key>
+  <false/>
+  <key>signingStyle</key>
+  <string>manual</string>
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>com.smsprank.ninehundred</key>
+    <string>${PROVISION_UUID}</string>
+  </dict>
+</dict>
+</plist>
+EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/ipa" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+          mkdir -p artifacts
+          cp "$RUNNER_TEMP/ipa"/*.ipa artifacts/SMS900.ipa
+
+      - name: Build simulator app (no signing secrets)
+        if: steps.signing.outputs.available != 'true'
+        working-directory: ios/App
+        run: |
+          xcodebuild build \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          app_path=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.app' -type d | head -1)
+          test -n "$app_path"
+          mkdir -p ../../artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$app_path" ../../artifacts/SMS900-simulator.app.zip
+
+      - name: Upload IPA / app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sms-900-ios
+          path: artifacts/*
+          if-no-files-found: error
