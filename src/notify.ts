@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { SmsCommunication } from './smsCommunication'
 import { buildMessage, type SmsSettings } from './types'
 
 function nextId() {
@@ -15,6 +16,13 @@ async function ensureWebPermission(): Promise<boolean> {
 }
 
 async function ensureNativePermission(): Promise<boolean> {
+  if (Capacitor.getPlatform() === 'ios') {
+    const current = await SmsCommunication.checkPermissions()
+    if (current.display === 'granted') return true
+    const requested = await SmsCommunication.requestPermissions()
+    return requested.display === 'granted'
+  }
+
   const current = await LocalNotifications.checkPermissions()
   if (current.display === 'granted') return true
   const requested = await LocalNotifications.requestPermissions()
@@ -35,6 +43,27 @@ export async function sendPhoneNotification(
       return {
         ok: false,
         message: 'Разреши уведомления для приложения в Настройках iPhone',
+      }
+    }
+
+    // iOS: Communication Notification → large avatar + app badge (как Messages)
+    if (Capacitor.getPlatform() === 'ios') {
+      try {
+        await SmsCommunication.schedule({
+          title,
+          body,
+          delaySeconds: Math.max(delay, 1),
+          id: String(nextId()),
+        })
+        return {
+          ok: true,
+          message:
+            delay > 1
+              ? `Уведомление с аватаром через ${delay} сек — сверни приложение`
+              : 'Уведомление с аватаром уйдёт через 1 сек — можно свернуть',
+        }
+      } catch {
+        // Fall through to plain local notifications if intent API fails.
       }
     }
 

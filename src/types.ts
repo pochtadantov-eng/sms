@@ -10,7 +10,8 @@ export type SmsSettings = {
 }
 
 export function buildMessage(settings: SmsSettings): string {
-  return `СЧЁТ${settings.account} ${settings.time} зачисление ${settings.amount}\n${settings.source} Баланс: ${settings.balance}`
+  // One continuous SMS line — iOS clamps to ~2 lines with an ellipsis, as on the screenshot.
+  return `СЧЁТ${settings.account} ${settings.time} Зачисление ${settings.amount} ${settings.source} Баланс: ${settings.balance}`
 }
 
 export const DEFAULT_SETTINGS: SmsSettings = {

@@ -68,5 +68,9 @@
 	<true/>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>Нужны, чтобы отправлять прикольные уведомления на экран блокировки.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
 </dict>
 </plist>
