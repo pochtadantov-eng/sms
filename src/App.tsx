@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { FakeHomeScreen } from './components/FakeHomeScreen'
 import { IosNotification } from './components/IosNotification'
+import { NotificationBanner } from './components/NotificationBanner'
 import { useSmsSettings } from './hooks/useSmsSettings'
 import { sendPhoneNotification } from './notify'
-import { buildMessage } from './types'
 import './App.css'
+import './components/IosNotification.css'
 
 export default function App() {
   const { settings, update, reset } = useSmsSettings()
@@ -106,8 +107,9 @@ export default function App() {
         <p className="hero__brand">SMS 900</p>
         <h1 className="hero__title">Прикол‑уведомление как от банка</h1>
         <p className="hero__lead">
-          Настрой текст и нажми кнопку — на телефон придёт настоящее системное
-          уведомление.
+          {isNative
+            ? 'Настрой текст и нажми кнопку — iPhone покажет системный баннер с аватаром, как SMS от 900.'
+            : 'Настрой текст здесь, а баннер «как Messages» придёт из iOS‑приложения (IPA).'}
         </p>
       </header>
 
@@ -115,32 +117,7 @@ export default function App() {
         <section className="preview-card" aria-label="Превью уведомления">
           <div className="preview-card__label">Так будет выглядеть</div>
           <div className="preview-static">
-            <div className="ios-notif ios-notif--static">
-              <div className="ios-notif__avatar-wrap">
-                <div className="ios-notif__avatar" aria-hidden="true">
-                  <svg viewBox="0 0 40 40" className="ios-notif__person">
-                    <circle cx="20" cy="20" r="20" fill="#8E8E93" />
-                    <circle cx="20" cy="15" r="7" fill="#fff" />
-                    <ellipse cx="20" cy="33" rx="12" ry="10" fill="#fff" />
-                  </svg>
-                </div>
-                <div className="ios-notif__messages-badge" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="14" height="14">
-                    <path
-                      fill="#fff"
-                      d="M12 2C6.5 2 2 5.9 2 10.7c0 2.9 1.7 5.5 4.3 7.1V22l4-2.2c.6.1 1.1.1 1.7.1 5.5 0 10-3.9 10-8.7S17.5 2 12 2z"
-                    />
-                  </svg>
-                </div>
-              </div>
-              <div className="ios-notif__content">
-                <div className="ios-notif__header">
-                  <span className="ios-notif__sender">{settings.sender}</span>
-                  <span className="ios-notif__when">сейчас</span>
-                </div>
-                <p className="ios-notif__body">{buildMessage(settings)}</p>
-              </div>
-            </div>
+            <NotificationBanner settings={settings} staticPreview />
           </div>
         </section>
 
@@ -247,10 +224,12 @@ export default function App() {
               ? 'Отправляю…'
               : countdown !== null && countdown > 0
                 ? `На телефон через ${countdown}…`
-                : 'Отправить на телефон'}
+                : isNative
+                  ? 'Показать системное уведомление'
+                  : 'Отправить на телефон'}
           </button>
           <button type="button" className="btn btn--ghost" onClick={previewBanner}>
-            Только превью‑баннер в приложении
+            Превью‑баннер внутри экрана
           </button>
           <button type="button" className="btn btn--text" onClick={reset}>
             Сбросить к примеру с фото
@@ -258,8 +237,8 @@ export default function App() {
           {status ? <p className="status">{status}</p> : null}
           <p className="hint">
             {isNative
-              ? 'После нажатия разреши уведомления и сверни приложение — придёт системный баннер. Имя приложения в шторке будет «900», не Messages.'
-              : 'В браузере это системное уведомление сайта. На iPhone лучше поставить IPA или добавить сайт на домашний экран.'}
+              ? 'Главная кнопка шлёт настоящее системное уведомление приложения «900»: большой аватар и зелёный бейдж. Поставь задержку 3–5 сек и сверни приложение.'
+              : 'Аватар как у Messages работает только в IPA на iPhone. Здесь — превью и обычное уведомление браузера.'}
           </p>
         </section>
       </main>

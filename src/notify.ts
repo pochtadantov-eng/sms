@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { SmsCommunication } from './smsCommunication'
 import { buildMessage, type SmsSettings } from './types'
 
 function nextId() {
@@ -14,7 +15,14 @@ async function ensureWebPermission(): Promise<boolean> {
   return result === 'granted'
 }
 
-async function ensureNativePermission(): Promise<boolean> {
+async function ensureIosPermission(): Promise<boolean> {
+  const current = await SmsCommunication.checkPermissions()
+  if (current.display === 'granted') return true
+  const requested = await SmsCommunication.requestPermissions()
+  return requested.display === 'granted'
+}
+
+async function ensureLocalPermission(): Promise<boolean> {
   const current = await LocalNotifications.checkPermissions()
   if (current.display === 'granted') return true
   const requested = await LocalNotifications.requestPermissions()
@@ -29,12 +37,38 @@ export async function sendPhoneNotification(
   const title = settings.sender || '900'
   const when = new Date(Date.now() + Math.max(delay, 1) * 1000)
 
-  if (Capacitor.isNativePlatform()) {
-    const allowed = await ensureNativePermission()
+  // iOS app: Communication Notification (avatar + app badge like Messages)
+  if (Capacitor.getPlatform() === 'ios') {
+    const allowed = await ensureIosPermission()
     if (!allowed) {
       return {
         ok: false,
-        message: 'Разреши уведомления для приложения в Настройках iPhone',
+        message: 'Разреши уведомления для приложения «900» в Настройках iPhone',
+      }
+    }
+
+    await SmsCommunication.schedule({
+      title,
+      body,
+      delaySeconds: Math.max(delay, 1),
+      id: String(nextId()),
+    })
+
+    return {
+      ok: true,
+      message:
+        delay > 1
+          ? `Готово: баннер с аватаром через ${delay} сек — сверни приложение`
+          : 'Готово: баннер с аватаром через 1 сек — сверни приложение',
+    }
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    const allowed = await ensureLocalPermission()
+    if (!allowed) {
+      return {
+        ok: false,
+        message: 'Разреши уведомления для приложения в Настройках',
       }
     }
 
@@ -78,7 +112,7 @@ export async function sendPhoneNotification(
     ok: true,
     message:
       delay > 1
-        ? `Уведомление браузера через ${delay} сек`
-        : 'Уведомление браузера через 1 сек',
+        ? `Уведомление браузера через ${delay} сек (без аватара — нужен IPA)`
+        : 'Уведомление браузера через 1 сек (без аватара — нужен IPA)',
   }
 }

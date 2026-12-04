@@ -108,10 +108,11 @@
     linear-gradient(160deg, #2a2438, #1a2230 55%, #121820);
 }
 
-.ios-notif--static {
+.preview-static .ios-notif--static {
   width: 100%;
   pointer-events: none;
   cursor: default;
+  animation: none;
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.35),
     inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
