@@ -11,6 +11,19 @@ export type SmsCommunicationPlugin = {
   }): Promise<{ id: string; communication: boolean }>
 }
 
+const webStub: SmsCommunicationPlugin = {
+  async checkPermissions() {
+    return { display: 'prompt' }
+  },
+  async requestPermissions() {
+    return { display: 'denied' }
+  },
+  async schedule() {
+    throw new Error('SmsCommunication available only in the iOS app')
+  },
+}
+
 export const SmsCommunication = registerPlugin<SmsCommunicationPlugin>(
   'SmsCommunication',
+  { web: () => webStub },
 )

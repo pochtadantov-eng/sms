@@ -107,8 +107,9 @@ export default function App() {
         <p className="hero__brand">SMS 900</p>
         <h1 className="hero__title">Прикол‑уведомление как от банка</h1>
         <p className="hero__lead">
-          Настрой текст и нажми кнопку — на телефон придёт настоящее системное
-          уведомление.
+          {isNative
+            ? 'Настрой текст и нажми кнопку — iPhone покажет системный баннер с аватаром, как SMS от 900.'
+            : 'Настрой текст здесь, а баннер «как Messages» придёт из iOS‑приложения (IPA).'}
         </p>
       </header>
 
@@ -223,10 +224,12 @@ export default function App() {
               ? 'Отправляю…'
               : countdown !== null && countdown > 0
                 ? `На телефон через ${countdown}…`
-                : 'Отправить на телефон'}
+                : isNative
+                  ? 'Показать системное уведомление'
+                  : 'Отправить на телефон'}
           </button>
           <button type="button" className="btn btn--ghost" onClick={previewBanner}>
-            Только превью‑баннер в приложении
+            Превью‑баннер внутри экрана
           </button>
           <button type="button" className="btn btn--text" onClick={reset}>
             Сбросить к примеру с фото
@@ -234,8 +237,8 @@ export default function App() {
           {status ? <p className="status">{status}</p> : null}
           <p className="hint">
             {isNative
-              ? 'На iPhone шлём Communication Notification: большой аватар контакта и зелёный бейдж приложения (как у Messages). Нужен IPA с entitlement Communication Notifications.'
-              : 'В браузере системное уведомление без аватара. Чтобы было «как на фото» — собери IPA и открой на iPhone.'}
+              ? 'Главная кнопка шлёт настоящее системное уведомление приложения «900»: большой аватар и зелёный бейдж. Поставь задержку 3–5 сек и сверни приложение.'
+              : 'Аватар как у Messages работает только в IPA на iPhone. Здесь — превью и обычное уведомление браузера.'}
           </p>
         </section>
       </main>
